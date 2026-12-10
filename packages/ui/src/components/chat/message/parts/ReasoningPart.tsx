@@ -261,7 +261,7 @@ export const ReasoningTimelineBlock: React.FC<ReasoningTimelineBlockProps> = ({
                 <div className={cn('flex items-center gap-1 flex-1 min-w-0', TOOL_ROW_DESCRIPTION_CLASS)} style={{ color: 'var(--tools-description)' }}>
                     {!isStreaming && !isExpanded && summary ? (
                         <span
-                            className={cn('min-w-0 truncate text-muted-foreground', TOOL_ROW_DESCRIPTION_CLASS)}
+                            className={cn('min-w-0 truncate text-muted-foreground group-active/tool:text-foreground', TOOL_ROW_DESCRIPTION_CLASS)}
                             title={summary}
                         >
                             {summary}
