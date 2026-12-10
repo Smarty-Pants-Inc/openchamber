@@ -279,11 +279,18 @@ export const ReasoningTimelineBlock: React.FC<ReasoningTimelineBlockProps> = ({
                 aria-controls={contentId}
                 aria-label={toggleAriaLabel}
                 className={cn(
-                    'group/tool flex gap-1.5 pr-2 pl-px py-1.5 rounded-xl cursor-pointer items-center',
+                    'group/tool relative flex gap-1.5 pr-2 pl-px py-1.5 rounded-xl cursor-pointer items-center hover:bg-interactive-hover',
                 )}
                 onClick={handleToggle}
                 onKeyDown={handleKeyDown}
             >
+                {/* Keyboard focus ring. design-system.css strips outline and box-shadow from the focused element itself,
+                    and the message body (overflow-hidden) would clip an outside ring, so it is drawn inset on a child. */}
+                <span
+                    aria-hidden="true"
+                    data-reasoning-focus-ring="true"
+                    className="pointer-events-none absolute inset-0 hidden rounded-xl ring-2 ring-inset ring-primary group-focus-visible/tool:block"
+                />
                 <div className="flex items-center gap-1.5 flex-shrink-0">
                     <div className="relative h-3.5 w-3.5 flex-shrink-0 cursor-pointer">
                         <div
@@ -357,18 +364,13 @@ export const ReasoningTimelineBlock: React.FC<ReasoningTimelineBlockProps> = ({
                     }}
                 >
                     <div
-                        className="relative ml-2 pl-3 pb-1 pt-0.5"
+                        className="ml-2 pl-3 pb-1 pt-0.5"
                         style={{
                             opacity: isExpanded ? 1 : 0,
                             transform: isExpanded ? 'translateY(0)' : 'translateY(-4px)',
                             transition: 'opacity 180ms ease-out, transform 180ms ease-out',
                         }}
                     >
-                        <span
-                            aria-hidden="true"
-                            className="pointer-events-none absolute left-0 top-0 bottom-0 w-px"
-                            style={{ backgroundColor: 'var(--tools-border)' }}
-                        />
                         {isStreaming ? (
                             // While streaming, let the thinking grow inline — no
                             // capped, independently-scrollable box. The chat's own

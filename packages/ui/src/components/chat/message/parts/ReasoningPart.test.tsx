@@ -4,6 +4,7 @@ import { plugin } from 'bun';
 import { renderToStaticMarkup as renderMarkup } from 'react-dom/server';
 import { createRoot } from 'react-dom/client';
 import { Window } from 'happy-dom';
+import { readFileSync } from 'node:fs';
 import { createOpencodeClient, type Part } from '@opencode-ai/sdk/v2';
 import { SyncProvider } from '@/sync/sync-context';
 
@@ -194,6 +195,27 @@ describe('ReasoningTimelineBlock', () => {
 
     // Label shown in expanded header should be "Thinking"
     expect(markup).toContain('Thinking');
+  });
+
+  test('the toggle has the catalog hover and full focus ring; the body has no side line', () => {
+    const markup = renderToStaticMarkup(
+      <I18nProvider>
+        <ReasoningTimelineBlock text={LONG_REASONING} variant="thinking" blockId="states-test" showDuration={false} defaultExpanded={true} />
+      </I18nProvider>,
+    );
+    const classes = (/<div role="button"[^>]*class="([^"]*)"/.exec(markup)?.[1] ?? '').split(' ');
+    expect(classes).toContain('hover:bg-interactive-hover');
+    expect(classes).toContain('relative');
+    // The ring is a child shown only while the toggle has keyboard focus: a full, inset 2px ring.
+    const ring = (/<span aria-hidden="true" data-reasoning-focus-ring="true" class="([^"]*)"/.exec(markup)?.[1] ?? '').split(' ');
+    for (const name of ['absolute', 'inset-0', 'hidden', 'rounded-xl', 'ring-2', 'ring-inset', 'ring-primary', 'group-focus-visible/tool:block'])
+      expect(ring).toContain(name);
+    // Why a child: the global rule strips outline and box-shadow from the focused element itself, not its children.
+    const css = readFileSync(new URL('../../../../styles/design-system.css', import.meta.url), 'utf8');
+    expect(/\*:focus-visible:not\(input\)[^{]*\{\s*outline: none !important;\s*box-shadow: none !important;/.test(css)).toBe(true);
+    // De-sloppify item 11: no one-sided bar beside the expanded thinking.
+    expect(markup).not.toContain('w-px');
+    expect(markup).not.toContain('--tools-border');
   });
 
   test('header summary is a truncated excerpt from the beginning', () => {
