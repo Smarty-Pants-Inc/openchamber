@@ -216,7 +216,8 @@ export const ReasoningTimelineBlock: React.FC<ReasoningTimelineBlockProps> = ({
                     <div className="relative h-3.5 w-3.5 flex-shrink-0 cursor-pointer">
                         <div
                             className={cn(
-                                'absolute inset-0 transition-opacity',
+                                'absolute inset-0',
+                                DISCLOSURE_CONTENT_MOTION,
                                 isExpanded && 'opacity-0',
                                 !isExpanded && 'group-hover/tool:opacity-0',
                             )}
@@ -226,7 +227,8 @@ export const ReasoningTimelineBlock: React.FC<ReasoningTimelineBlockProps> = ({
                         </div>
                         <div
                             className={cn(
-                                'absolute inset-0 transition-opacity flex items-center justify-center',
+                                'absolute inset-0 flex items-center justify-center',
+                                DISCLOSURE_CONTENT_MOTION,
                                 isExpanded && 'opacity-100',
                                 !isExpanded && 'opacity-0 group-hover/tool:opacity-100',
                             )}
