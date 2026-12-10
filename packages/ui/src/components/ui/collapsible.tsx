@@ -34,15 +34,18 @@ const CollapsibleTrigger = ({
   );
 };
 
+/** The shared disclosure content motion: a short opacity fade, none under reduced motion. Pair it with a starting
+ * style (`data-[starting-style]:opacity-0` here; CSS `starting:opacity-0` for a panel that mounts on open). */
+export const DISCLOSURE_CONTENT_MOTION = "transition-opacity duration-100 ease-out motion-reduce:transition-none";
+
 const CollapsibleContent = ({
   className,
   ...props
 }: React.ComponentProps<typeof BaseCollapsible.Panel>) => (
   <BaseCollapsible.Panel
     className={cn(
-      "transition-opacity duration-100 ease-out",
+      DISCLOSURE_CONTENT_MOTION,
       "data-[starting-style]:opacity-0 data-[ending-style]:opacity-0",
-      "motion-reduce:transition-none",
       className,
     )}
     {...props}

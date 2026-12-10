@@ -1,8 +1,8 @@
 import React from 'react';
-import { animate, type AnimationPlaybackControls } from 'motion';
 import type { Part } from '@opencode-ai/sdk/v2';
 import { cn } from '@/lib/utils';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
+import { DISCLOSURE_CONTENT_MOTION } from '@/components/ui/collapsible';
 import { Icon } from '@/components/icon/Icon';
 import { BusyDots } from './BusyDots';
 import { useI18n } from '@/lib/i18n';
@@ -34,8 +34,6 @@ const cleanReasoningText = (text: string): string => {
 };
 
 const SUMMARY_MAX_CHARS = 80;
-const EXPANDED_CONTENT_UNMOUNT_DELAY_MS = 200;
-const EXPANDED_CONTENT_TRANSITION = { duration: 0.2, ease: 'easeOut' as const };
 
 /** Strip common markdown syntax so the header preview reads as plain text. */
 const stripMarkdown = (text: string): string =>
@@ -118,9 +116,6 @@ export const ReasoningTimelineBlock: React.FC<ReasoningTimelineBlockProps> = ({
         : expansion.expanded;
     const [shouldRenderExpandedContent, setShouldRenderExpandedContent] = React.useState(defaultExpanded === true || canAutoExpand);
     const contentId = React.useId();
-    const contentRef = React.useRef<HTMLDivElement>(null);
-    const contentAnimationRef = React.useRef<AnimationPlaybackControls | null>(null);
-    const userTogglePendingRef = React.useRef(false);
 
     const summary = React.useMemo(() => getReasoningSummary(text), [text]);
     const toggleAriaLabel = isExpanded
@@ -128,7 +123,6 @@ export const ReasoningTimelineBlock: React.FC<ReasoningTimelineBlockProps> = ({
         : t('chat.reasoningTrace.expandAria');
 
     const handleToggle = React.useCallback(() => {
-        userTogglePendingRef.current = true;
         setShouldRenderExpandedContent(true);
         setExpansion({ expanded: !isExpanded, source: 'user' });
     }, [isExpanded]);
@@ -158,85 +152,12 @@ export const ReasoningTimelineBlock: React.FC<ReasoningTimelineBlockProps> = ({
             return;
         }
 
-        if (!shouldRenderExpandedContent) {
-            return;
-        }
-
-        if (typeof window === 'undefined') {
+        // Geometry never animates: it is final at once (#3140: the timeline reveal gate waits on moving heights).
+        // Only the content fades in, with the shared disclosure motion; a closed body is clipped, then unmounted.
+        if (shouldRenderExpandedContent) {
             setShouldRenderExpandedContent(false);
-            return;
         }
-
-        const timer = window.setTimeout(() => {
-            setShouldRenderExpandedContent(false);
-        }, EXPANDED_CONTENT_UNMOUNT_DELAY_MS);
-
-        return () => {
-            window.clearTimeout(timer);
-        };
     }, [isExpanded, isStreaming, shouldRenderExpandedContent]);
-
-    React.useLayoutEffect(() => {
-        const element = contentRef.current;
-        if (!element) {
-            return;
-        }
-
-        contentAnimationRef.current?.stop();
-
-        // Mount/remount and automatic streaming changes expose final geometry
-        // immediately. Opening history from zero keeps the timeline reveal gate
-        // waiting on moving heights (#3140). Only a user toggle should animate.
-        if (!userTogglePendingRef.current) {
-            contentAnimationRef.current = null;
-            element.style.height = isExpanded ? 'auto' : '0px';
-            element.style.overflow = isExpanded ? 'visible' : 'hidden';
-            return;
-        }
-        userTogglePendingRef.current = false;
-
-        element.style.overflow = 'hidden';
-
-        if (isExpanded) {
-            element.style.height = '0px';
-        } else {
-            element.style.height = `${element.scrollHeight}px`;
-        }
-
-        const animation = animate(
-            element,
-            { height: isExpanded ? 'auto' : '0px' },
-            EXPANDED_CONTENT_TRANSITION,
-        );
-        contentAnimationRef.current = animation;
-
-        void animation.finished.then(() => {
-            if (contentAnimationRef.current !== animation) {
-                return;
-            }
-            contentAnimationRef.current = null;
-            if (isExpanded) {
-                element.style.overflow = 'visible';
-                element.style.height = 'auto';
-            } else {
-                element.style.overflow = 'hidden';
-            }
-        }).catch(() => undefined);
-
-        return () => {
-            animation.stop();
-            if (contentAnimationRef.current === animation) {
-                contentAnimationRef.current = null;
-            }
-        };
-    }, [isExpanded]);
-
-    React.useEffect(() => {
-        return () => {
-            contentAnimationRef.current?.stop();
-            contentAnimationRef.current = null;
-        };
-    }, []);
 
     // While genuinely streaming, the busy header must appear as soon as
     // reasoning starts even before the block-level reveal (commitStreamedText)
@@ -279,7 +200,7 @@ export const ReasoningTimelineBlock: React.FC<ReasoningTimelineBlockProps> = ({
                 aria-controls={contentId}
                 aria-label={toggleAriaLabel}
                 className={cn(
-                    'group/tool relative flex gap-1.5 pr-2 pl-px py-1.5 rounded-xl cursor-pointer items-center hover:bg-interactive-hover',
+                    'group/tool relative flex gap-1.5 pr-2 pl-px py-1.5 rounded-xl cursor-pointer items-center hover:bg-interactive-hover active:bg-interactive-active',
                 )}
                 onClick={handleToggle}
                 onKeyDown={handleKeyDown}
@@ -340,8 +261,7 @@ export const ReasoningTimelineBlock: React.FC<ReasoningTimelineBlockProps> = ({
                 <div className={cn('flex items-center gap-1 flex-1 min-w-0', TOOL_ROW_DESCRIPTION_CLASS)} style={{ color: 'var(--tools-description)' }}>
                     {!isStreaming && !isExpanded && summary ? (
                         <span
-                            className={cn('min-w-0 truncate', TOOL_ROW_DESCRIPTION_CLASS)}
-                            style={{ color: 'var(--tools-description)', opacity: 0.8 }}
+                            className={cn('min-w-0 truncate text-muted-foreground', TOOL_ROW_DESCRIPTION_CLASS)}
                             title={summary}
                         >
                             {summary}
@@ -354,7 +274,6 @@ export const ReasoningTimelineBlock: React.FC<ReasoningTimelineBlockProps> = ({
 
             {shouldRenderExpandedContent ? (
                 <div
-                    ref={contentRef}
                     id={contentId}
                     aria-hidden={!isExpanded}
                     style={{
@@ -363,14 +282,7 @@ export const ReasoningTimelineBlock: React.FC<ReasoningTimelineBlockProps> = ({
                         overflowAnchor: 'none',
                     }}
                 >
-                    <div
-                        className="ml-2 pl-3 pb-1 pt-0.5"
-                        style={{
-                            opacity: isExpanded ? 1 : 0,
-                            transform: isExpanded ? 'translateY(0)' : 'translateY(-4px)',
-                            transition: 'opacity 180ms ease-out, transform 180ms ease-out',
-                        }}
-                    >
+                    <div className={cn('ml-2 pl-3 pb-1 pt-0.5 starting:opacity-0', DISCLOSURE_CONTENT_MOTION)}>
                         {isStreaming ? (
                             // While streaming, let the thinking grow inline — no
                             // capped, independently-scrollable box. The chat's own
