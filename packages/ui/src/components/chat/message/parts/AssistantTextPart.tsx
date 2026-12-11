@@ -8,6 +8,7 @@ import { resolveAssistantDisplayText, shouldRenderAssistantText } from './assist
 import { streamPerfCount, streamPerfObserve } from '@/stores/utils/streamDebug';
 import { GeneratedJsonResultCard } from './GeneratedJsonResultCard';
 import { parseGeneratedJsonResult } from './generatedJsonResult';
+import { readClaimMarks, withClaimMarks } from '../../markdown/claimMarks';
 
 type PartWithText = Part & { text?: string; content?: string; value?: string; time?: { start?: number; end?: number } };
 
@@ -77,6 +78,10 @@ const AssistantTextPart: React.FC<AssistantTextPartProps> = ({
     }
 
     const generatedResult = !isReasoning && !isStreaming && isFinalized ? parseGeneratedJsonResult(displayTextContent) : null;
+    // Marks index the part's own text, so they apply only to that exact finished text.
+    const claimMarks = part.type === 'text' && !isStreaming && isFinalized && displayTextContent === rawText
+        ? readClaimMarks(part.metadata, rawText) : [];
+    const markdownContent = withClaimMarks(displayTextContent, claimMarks, t('chat.claimMark.label'));
     if (generatedResult) {
         return (
             <div
@@ -99,7 +104,7 @@ const AssistantTextPart: React.FC<AssistantTextPartProps> = ({
                 </div>
             ) : null}
             <MarkdownRenderer
-                content={displayTextContent}
+                content={markdownContent}
                 part={part}
                 messageId={messageId}
                 isAnimated={false}
