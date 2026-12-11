@@ -13,20 +13,28 @@ const MARK_RE = /^\uE000([^\uE000\uE001]{1,64})\uE001/;
 
 type Span = { start: number; end: number };
 
-const isSpan = (value: unknown, length: number): value is Span => {
-  if (!value || typeof value !== 'object') return false;
-  const { start, end } = value as Record<string, unknown>;
-  return Number.isSafeInteger(start) && Number.isSafeInteger(end)
-    && (start as number) >= 0 && (start as number) <= (end as number) && (end as number) <= length;
+/** One mark from the wire (this is its parse boundary), or null when it is not a span within `length`. */
+const parseSpan = (value: unknown, length: number): Span | null => {
+  if (!value || typeof value !== 'object' || !('start' in value) || !('end' in value)) return null;
+  const { start, end } = value;
+  if (typeof start !== 'number' || typeof end !== 'number' || !Number.isSafeInteger(start) || !Number.isSafeInteger(end)) return null;
+  return start >= 0 && start <= end && end <= length ? { start, end } : null;
 };
 
-/** The valid marks of `metadata` for `text`, or none: a malformed, unsorted or out-of-range list is ignored whole. */
+/**
+ * The valid marks of `metadata` for `text`, or none: a malformed, unsorted or out-of-range list is ignored whole, and so
+ * is any list for a text that itself contains the label delimiters, so reply text is never read as a label.
+ */
 export const readClaimMarks = (metadata: unknown, text: string): Span[] => {
-  const marks = metadata && typeof metadata === 'object' ? (metadata as { claimMarks?: unknown }).claimMarks : undefined;
-  if (!Array.isArray(marks) || marks.length === 0 || marks.length > MAX_MARKS) return [];
-  if (!marks.every((mark) => isSpan(mark, text.length))) return [];
-  for (let i = 1; i < marks.length; i += 1) if ((marks[i] as Span).end < (marks[i - 1] as Span).end) return [];
-  return marks as Span[];
+  const marks = metadata && typeof metadata === 'object' && 'claimMarks' in metadata ? metadata.claimMarks : undefined;
+  if (!Array.isArray(marks) || marks.length === 0 || marks.length > MAX_MARKS || /[\uE000\uE001]/.test(text)) return [];
+  const spans: Span[] = [];
+  for (const mark of marks) {
+    const span = parseSpan(mark, text.length);
+    if (!span || span.end < (spans.at(-1)?.end ?? 0)) return [];
+    spans.push(span);
+  }
+  return spans;
 };
 
 /** The markdown source with ` <label>` at each mark's end, the label delimited for the inline renderer below. */
@@ -44,7 +52,8 @@ export const withClaimMarks = (text: string, marks: readonly Span[], label: stri
 
 type ClaimMarkToken = { type: 'claimMark'; raw: string; text: string };
 
-/** Inline renderer for a delimited label: plain text in a span, never markdown or HTML. */
+/** Inline renderer for a delimited label: plain text in a span, never markdown or HTML. Only a part carrying marks is
+ * parsed with it (markdownCore.ts parserFor). */
 export const claimMarkExtension = {
   name: 'claimMark',
   level: 'inline' as const,
@@ -58,6 +67,6 @@ export const claimMarkExtension = {
     return { type: 'claimMark', raw: match[0], text: match[1] ?? '' };
   },
   renderer(token: Tokens.Generic) {
-    return `<span class="whitespace-nowrap text-muted-foreground" data-claim-mark="true">${escapeRawMarkdownHtml((token as ClaimMarkToken).text)}</span>`;
+    return `<span class="whitespace-nowrap text-muted-foreground" data-claim-mark="true">${escapeRawMarkdownHtml(String(token.text ?? ''))}</span>`;
   },
 };

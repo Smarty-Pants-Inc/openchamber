@@ -105,6 +105,7 @@ const AssistantTextPart: React.FC<AssistantTextPartProps> = ({
             ) : null}
             <MarkdownRenderer
                 content={markdownContent}
+                claimMarks={claimMarks.length > 0}
                 part={part}
                 messageId={messageId}
                 isAnimated={false}

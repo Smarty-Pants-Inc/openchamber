@@ -346,12 +346,15 @@ const blockMathExtension = {
 // marked's GFM autolink swallows CJK punctuation after a bare URL, so switch
 // to marked-linkify-it, which treats Unicode punctuation as a URL boundary.
 // Plain CJK characters right after a URL are still consumed, matching GitHub.
-const createParser = (imageMode: MarkdownImageMode) => new Marked().use(
+// A text part carrying claim marks (claimMarks.ts) is parsed with the claim-label extension; all other text never is.
+const createParser = (imageMode: MarkdownImageMode, claimMarks = false) => new Marked().use(
   markedLinkifyIt({ fuzzyLink: false }),
   {
     gfm: true,
     breaks: false,
-    extensions: [inlineMathExtension, blockMathExtension, claimMarkExtension],
+    extensions: claimMarks
+      ? [inlineMathExtension, blockMathExtension, claimMarkExtension]
+      : [inlineMathExtension, blockMathExtension],
   renderer: {
     // Assistant output is untrusted. Markdown constructs still render as HTML,
     // but raw HTML must remain visible text so it cannot introduce active DOM
@@ -378,6 +381,13 @@ const createParser = (imageMode: MarkdownImageMode) => new Marked().use(
 
 const inlineImageParser = createParser('inline');
 const imageLabelParser = createParser('label');
+let claimMarkLabelParser: Marked | null = null;
+let claimMarkInlineParser: Marked | null = null;
+const parserFor = (imageMode: MarkdownImageMode, claimMarks: boolean): Marked => {
+  if (!claimMarks) return imageMode === 'label' ? imageLabelParser : inlineImageParser;
+  if (imageMode === 'label') return claimMarkLabelParser ??= createParser('label', true);
+  return claimMarkInlineParser ??= createParser('inline', true);
+};
 
 // ---------------------------------------------------------------------------
 // Math (KaTeX) — post-process the parsed HTML, skipping code/pre/kbd content
@@ -560,7 +570,8 @@ const markdownBlockCacheKey = (
   mode: MarkdownBlock['mode'],
   highlight: boolean,
   imageMode: MarkdownImageMode,
-): string => `${contentHash}:${mode}:${highlight ? 1 : 0}:${imageMode}`;
+  claimMarks = false,
+): string => `${contentHash}:${mode}:${highlight ? 1 : 0}:${imageMode}${claimMarks ? ':claim-marks' : ''}`;
 
 /** Test-only: clear the render HTML caches between cases. */
 export const resetMarkdownHtmlCacheForTests = (): void => {
@@ -582,6 +593,7 @@ export const __markdownBlockCacheSizesForTests = (): { full: number; live: numbe
 export const getCachedMarkdownBlocks = (
   text: string,
   imageMode: MarkdownImageMode = 'inline',
+  claimMarks = false,
 ): RenderedBlock[] | null => {
   if (!text) return [];
 
@@ -589,7 +601,7 @@ export const getCachedMarkdownBlocks = (
   const rendered: RenderedBlock[] = [];
   for (const block of blocks) {
     const contentHash = contentFingerprint(block.raw);
-    const id = markdownBlockCacheKey(contentHash, block.mode, block.highlight, imageMode);
+    const id = markdownBlockCacheKey(contentHash, block.mode, block.highlight, imageMode, claimMarks);
     const html = fullBlockCache.get(id);
     if (html === undefined) return null;
     rendered.push({ id, html });
@@ -597,8 +609,8 @@ export const getCachedMarkdownBlocks = (
   return rendered;
 };
 
-const parseBlock = async (block: MarkdownBlock, imageMode: MarkdownImageMode): Promise<string> => {
-  const parser = imageMode === 'label' ? imageLabelParser : inlineImageParser;
+const parseBlock = async (block: MarkdownBlock, imageMode: MarkdownImageMode, claimMarks: boolean): Promise<string> => {
+  const parser = parserFor(imageMode, claimMarks);
   const parsed = await Promise.resolve(parser.parse(block.src));
   const withMath = renderMathExpressions(parsed);
   const highlighted = block.highlight ? await highlightCodeBlocks(withMath) : withMath;
@@ -617,9 +629,10 @@ const parseBlock = async (block: MarkdownBlock, imageMode: MarkdownImageMode): P
 export const renderMarkdownSync = (
   text: string,
   imageMode: MarkdownImageMode = 'inline',
+  claimMarks = false,
 ): string => {
   if (!text) return '';
-  const parser = imageMode === 'label' ? imageLabelParser : inlineImageParser;
+  const parser = parserFor(imageMode, claimMarks);
   const parsed = parser.parse(text) as string;
   const withMath = renderMathExpressions(parsed);
   return sanitize(withMath);
@@ -646,6 +659,7 @@ export const renderMarkdownBlocks = async (
   text: string,
   streaming: boolean,
   imageMode: MarkdownImageMode = 'inline',
+  claimMarks = false,
 ): Promise<RenderedBlock[]> => {
   if (!text) return [];
 
@@ -653,13 +667,13 @@ export const renderMarkdownBlocks = async (
   return Promise.all(
     blocks.map(async (block) => {
       const contentHash = contentFingerprint(block.raw);
-      const id = markdownBlockCacheKey(contentHash, block.mode, block.highlight, imageMode);
+      const id = markdownBlockCacheKey(contentHash, block.mode, block.highlight, imageMode, claimMarks);
       const cache = cacheForMode(block.mode);
       const cached = cache.get(id);
       if (cached !== undefined) {
         return { id, html: cached };
       }
-      const html = await parseBlock(block, imageMode);
+      const html = await parseBlock(block, imageMode, claimMarks);
       cache.set(id, html, utf16Bytes(id) + utf16Bytes(html));
       return { id, html };
     }),

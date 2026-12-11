@@ -120,6 +120,8 @@ interface MarkdownRendererProps {
   variant?: MarkdownVariant;
   onShowPopup?: (content: ToolPopupContent) => void;
   enableFileReferences?: boolean;
+  /** The content carries claim-mark labels (markdown/claimMarks.ts), parsed only for such a part. */
+  claimMarks?: boolean;
 }
 
 const FILE_LINK_SELECTOR = '[data-openchamber-file-link="true"]';
@@ -812,6 +814,7 @@ const useMorphdomMarkdown = ({
   text,
   streaming,
   imageMode = 'inline',
+  claimMarks = false,
   syntaxVars,
   ctx,
   domCacheKey,
@@ -821,6 +824,7 @@ const useMorphdomMarkdown = ({
   text: string;
   streaming: boolean;
   imageMode?: MarkdownImageMode;
+  claimMarks?: boolean;
   syntaxVars: Record<string, string>;
   ctx: DecorateContext;
   domCacheKey?: DetachedMarkdownDomKey | null;
@@ -889,7 +893,7 @@ const useMorphdomMarkdown = ({
   React.useLayoutEffect(() => {
     renderRevisionRef.current += 1;
     mountedDomRef.current = null;
-  }, [ctx, imageMode, streaming, text]);
+  }, [claimMarks, ctx, imageMode, streaming, text]);
 
   React.useLayoutEffect(() => {
     if (!domCacheKey) return;
@@ -954,7 +958,7 @@ const useMorphdomMarkdown = ({
     if (!target) return;
     const decorationId = getMarkdownDecorationId(ctx);
     if (text && target.childNodes.length === 0) {
-      const cachedBlocks = !streaming ? getCachedMarkdownBlocks(text, imageMode) : null;
+      const cachedBlocks = !streaming ? getCachedMarkdownBlocks(text, imageMode, claimMarks) : null;
       if (cachedBlocks) {
         let hasMermaidBlock = false;
         for (const cachedBlock of cachedBlocks) {
@@ -976,7 +980,7 @@ const useMorphdomMarkdown = ({
         const block = document.createElement('div');
         block.setAttribute('data-md-block', '');
         block.style.display = 'contents';
-        block.innerHTML = renderMarkdownSync(text, imageMode);
+        block.innerHTML = renderMarkdownSync(text, imageMode, claimMarks);
         decorateMarkdown(block, ctx);
         block.setAttribute(MARKDOWN_DECORATION_ID_ATTR, decorationId);
         target.appendChild(block);
@@ -988,7 +992,7 @@ const useMorphdomMarkdown = ({
       // or re-decorating ordinary blocks.
       refreshMermaidViewers();
     }
-  }, [containerRef, text, streaming, imageMode, ctx, refreshMermaidViewers, revealGate]);
+  }, [containerRef, text, streaming, imageMode, claimMarks, ctx, refreshMermaidViewers, revealGate]);
 
   React.useEffect(() => () => {
     mermaidViewerRef.current?.cleanup();
@@ -1004,7 +1008,7 @@ const useMorphdomMarkdown = ({
     const decorationId = getMarkdownDecorationId(ctx);
 
     if (!streaming) {
-      const cachedBlocks = getCachedMarkdownBlocks(text, imageMode);
+      const cachedBlocks = getCachedMarkdownBlocks(text, imageMode, claimMarks);
       if (cachedBlocks && domMatchesRenderedBlocks(target, cachedBlocks, decorationId)) {
         mountedDomRef.current = domCacheKey
           ? { key: domCacheKey, copiedLabel: ctx.labels.copied }
@@ -1016,7 +1020,7 @@ const useMorphdomMarkdown = ({
       }
     }
 
-    void renderMarkdownBlocks(text, streaming, imageMode).then((blocks) => {
+    void renderMarkdownBlocks(text, streaming, imageMode, claimMarks).then((blocks) => {
       if (!active || renderRevisionRef.current !== renderRevision) return;
       const existing = Array.from(target.children) as HTMLElement[];
 
@@ -1112,7 +1116,7 @@ const useMorphdomMarkdown = ({
     return () => {
       active = false;
     };
-  }, [containerRef, ctx, domCacheKey, imageMode, refreshMermaidViewers, releaseRevealHold, scheduleTableLayout, streaming, text]);
+  }, [claimMarks, containerRef, ctx, domCacheKey, imageMode, refreshMermaidViewers, releaseRevealHold, scheduleTableLayout, streaming, text]);
 
   React.useEffect(() => {
     const container = containerRef.current;
@@ -1159,6 +1163,7 @@ const MarkdownRendererImpl: React.FC<MarkdownRendererProps> = ({
   variant = 'assistant',
   onShowPopup,
   enableFileReferences = true,
+  claimMarks = false,
 }) => {
   streamPerfCount('ui.markdown_renderer.render');
   if (isStreaming) streamPerfCount('ui.markdown_renderer.render.streaming');
@@ -1215,11 +1220,11 @@ const MarkdownRendererImpl: React.FC<MarkdownRendererProps> = ({
     // re-materializes under the same id must not restore the old DOM.
     return {
       scope: `${runtimeKey}\0${settledSessionID}`,
-      id: `${settledMessageID}\0${settledPartID}\0${imageMode}\0${content.length}`,
+      id: `${settledMessageID}\0${settledPartID}\0${imageMode}${claimMarks ? '\0claim-marks' : ''}\0${content.length}`,
       locale,
       directory: effectiveDirectory,
     };
-  }, [content.length, effectiveDirectory, imageMode, isStreaming, locale, runtimeKey, settledSessionID, settledMessageID, settledPartID]);
+  }, [claimMarks, content.length, effectiveDirectory, imageMode, isStreaming, locale, runtimeKey, settledSessionID, settledMessageID, settledPartID]);
   // Identity for the fade-in wrapper: a new part/message restarts the animation.
   const fadeKey = `markdown-${part?.id ? `part-${part.id}` : `message-${messageId}`}`;
 
@@ -1228,6 +1233,7 @@ const MarkdownRendererImpl: React.FC<MarkdownRendererProps> = ({
     text: content,
     streaming: live,
     imageMode,
+    claimMarks,
     syntaxVars,
     ctx,
     domCacheKey,
