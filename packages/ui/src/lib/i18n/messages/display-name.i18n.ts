@@ -3,6 +3,7 @@ import { voiceTurnI18n } from './voice-turn.i18n';
 import { sendPendingI18n } from './send-pending.i18n';
 import { feedI18n } from './feed.i18n';
 import { historyJumpI18n } from './history-jump.i18n';
+import { claimMarkI18n } from './claim-mark.i18n';
 import { homeScreenHintI18n } from './home-screen-hint.i18n';
 import { connectIphoneI18n } from './connect-iphone.i18n';
 
@@ -13,6 +14,7 @@ export const displayNameI18n = {
     ...humanAuthI18n.en,
     ...voiceTurnI18n.en,
     ...historyJumpI18n.en,
+    ...claimMarkI18n.en,
     ...homeScreenHintI18n.en,
     ...connectIphoneI18n.en,
     'chat.displayName.backendUnsupported': 'This backend does not support display attribution. Message was not sent.',
@@ -32,6 +34,7 @@ export const displayNameI18n = {
     ...humanAuthI18n.de,
     ...voiceTurnI18n.de,
     ...historyJumpI18n.de,
+    ...claimMarkI18n.de,
     ...homeScreenHintI18n.de,
     ...connectIphoneI18n.de,
     'chat.displayName.backendUnsupported': 'Dieses Backend unterstützt keine Anzeigenamen für Nachrichten. Die Nachricht wurde nicht gesendet.',
@@ -51,6 +54,7 @@ export const displayNameI18n = {
     ...humanAuthI18n.es,
     ...voiceTurnI18n.es,
     ...historyJumpI18n.es,
+    ...claimMarkI18n.es,
     ...homeScreenHintI18n.es,
     ...connectIphoneI18n.es,
     'chat.displayName.backendUnsupported': 'Este servidor no admite etiquetas de remitente. El mensaje no se ha enviado.',
@@ -70,6 +74,7 @@ export const displayNameI18n = {
     ...humanAuthI18n.fr,
     ...voiceTurnI18n.fr,
     ...historyJumpI18n.fr,
+    ...claimMarkI18n.fr,
     ...homeScreenHintI18n.fr,
     ...connectIphoneI18n.fr,
     'chat.displayName.backendUnsupported': 'Ce serveur ne prend pas en charge les noms d’expéditeur. Le message n’a pas été envoyé.',
@@ -89,6 +94,7 @@ export const displayNameI18n = {
     ...humanAuthI18n.ja,
     ...voiceTurnI18n.ja,
     ...historyJumpI18n.ja,
+    ...claimMarkI18n.ja,
     ...homeScreenHintI18n.ja,
     ...connectIphoneI18n.ja,
     'chat.displayName.backendUnsupported': 'このバックエンドは表示名による送信者ラベルに対応していません。メッセージは送信されませんでした。',
@@ -108,6 +114,7 @@ export const displayNameI18n = {
     ...humanAuthI18n.ko,
     ...voiceTurnI18n.ko,
     ...historyJumpI18n.ko,
+    ...claimMarkI18n.ko,
     ...homeScreenHintI18n.ko,
     ...connectIphoneI18n.ko,
     'chat.displayName.backendUnsupported': '이 백엔드는 표시 이름을 통한 발신자 표기를 지원하지 않습니다. 메시지를 보내지 않았습니다.',
@@ -127,6 +134,7 @@ export const displayNameI18n = {
     ...humanAuthI18n.pl,
     ...voiceTurnI18n.pl,
     ...historyJumpI18n.pl,
+    ...claimMarkI18n.pl,
     ...homeScreenHintI18n.pl,
     ...connectIphoneI18n.pl,
     'chat.displayName.backendUnsupported': 'Ten serwer nie obsługuje etykiet nadawcy. Wiadomość nie została wysłana.',
@@ -146,6 +154,7 @@ export const displayNameI18n = {
     ...humanAuthI18n['pt-BR'],
     ...voiceTurnI18n['pt-BR'],
     ...historyJumpI18n['pt-BR'],
+    ...claimMarkI18n['pt-BR'],
     ...homeScreenHintI18n['pt-BR'],
     ...connectIphoneI18n['pt-BR'],
     'chat.displayName.backendUnsupported': 'Este servidor não oferece suporte a rótulos de remetente. A mensagem não foi enviada.',
@@ -165,6 +174,7 @@ export const displayNameI18n = {
     ...humanAuthI18n.tr,
     ...voiceTurnI18n.tr,
     ...historyJumpI18n.tr,
+    ...claimMarkI18n.tr,
     ...homeScreenHintI18n.tr,
     ...connectIphoneI18n.tr,
     'chat.displayName.backendUnsupported': 'Bu sunucu görünen adla gönderen etiketlemeyi desteklemiyor. Mesaj gönderilmedi.',
@@ -184,6 +194,7 @@ export const displayNameI18n = {
     ...humanAuthI18n.uk,
     ...voiceTurnI18n.uk,
     ...historyJumpI18n.uk,
+    ...claimMarkI18n.uk,
     ...homeScreenHintI18n.uk,
     ...connectIphoneI18n.uk,
     'chat.displayName.backendUnsupported': 'Цей сервер не підтримує мітки відправника. Повідомлення не надіслано.',
@@ -203,6 +214,7 @@ export const displayNameI18n = {
     ...humanAuthI18n['zh-CN'],
     ...voiceTurnI18n['zh-CN'],
     ...historyJumpI18n['zh-CN'],
+    ...claimMarkI18n['zh-CN'],
     ...homeScreenHintI18n['zh-CN'],
     ...connectIphoneI18n['zh-CN'],
     'chat.displayName.backendUnsupported': '此后端不支持显示名称归属标签。消息未发送。',
@@ -222,6 +234,7 @@ export const displayNameI18n = {
     ...humanAuthI18n['zh-TW'],
     ...voiceTurnI18n['zh-TW'],
     ...historyJumpI18n['zh-TW'],
+    ...claimMarkI18n['zh-TW'],
     ...homeScreenHintI18n['zh-TW'],
     ...connectIphoneI18n['zh-TW'],
     'chat.displayName.backendUnsupported': '此後端不支援顯示名稱歸屬標籤。訊息未傳送。',
