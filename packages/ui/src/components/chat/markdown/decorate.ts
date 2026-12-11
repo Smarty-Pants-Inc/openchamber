@@ -287,14 +287,23 @@ const decorateCodeBlocks = (root: HTMLElement, ctx: DecorateContext): void => {
 // Tables: wrapper + copy/download toolbars
 // ---------------------------------------------------------------------------
 
+// A display-only claim label (claimMarks.ts) is not table data: copies and downloads keep the reply's own text.
+const cellText = (cell: Element): string => {
+  if (!cell.querySelector('[data-claim-mark]')) return (cell.textContent ?? '').trim();
+  // SAFETY: a deep clone of an Element is an Element.
+  const copy = cell.cloneNode(true) as Element;
+  for (const mark of Array.from(copy.querySelectorAll('[data-claim-mark]'))) mark.remove();
+  return (copy.textContent ?? '').trim();
+};
+
 const extractTableData = (table: HTMLTableElement): { headers: string[]; rows: string[][] } => {
   const headers: string[] = [];
   const rows: string[][] = [];
   const headerCells = table.querySelectorAll('thead th');
-  for (const cell of Array.from(headerCells)) headers.push((cell.textContent ?? '').trim());
+  for (const cell of Array.from(headerCells)) headers.push(cellText(cell));
   const bodyRows = table.querySelectorAll('tbody tr');
   for (const row of Array.from(bodyRows)) {
-    const cells = Array.from(row.querySelectorAll('td')).map((c) => (c.textContent ?? '').trim());
+    const cells = Array.from(row.querySelectorAll('td')).map(cellText);
     if (cells.length > 0) rows.push(cells);
   }
   return { headers, rows };
