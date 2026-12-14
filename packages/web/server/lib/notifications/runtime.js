@@ -1,3 +1,5 @@
+import { serverSessionReadsEnabled } from '../opencode/server-session-reads.js';
+
 export const createNotificationTriggerRuntime = (deps) => {
   const {
     readSettingsFromDisk,
@@ -16,7 +18,7 @@ export const createNotificationTriggerRuntime = (deps) => {
     getOpenCodeAuthHeaders,
     // Off: the backend refuses this server's own session reads, so none is made; a lookup
     // answers as its failed fetch did (no parent known, no active goal).
-    serverSessionReads = true,
+    serverSessionReads = serverSessionReadsEnabled(),
   } = deps;
   let getIsSessionAutoAccepting = deps.getIsSessionAutoAccepting;
   const setGetIsSessionAutoAccepting = (resolver) => {

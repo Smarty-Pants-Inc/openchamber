@@ -755,15 +755,12 @@ const getOpenCodeResolutionSnapshot = (...args) =>
 
 applyLoginShellEnvSnapshot();
 
-const serverSessionReads = serverSessionReadsEnabled();
-
 notificationTemplateRuntime = createNotificationTemplateRuntime({
   readSettingsFromDisk,
   persistSettings,
   buildOpenCodeUrl,
   getOpenCodeAuthHeaders,
   resolveGitBinaryForSpawn,
-  serverSessionReads,
 });
 
 const notificationTriggerRuntime = createNotificationTriggerRuntime({
@@ -781,7 +778,6 @@ const notificationTriggerRuntime = createNotificationTriggerRuntime({
   isAnyInteractiveClientVisible,
   buildOpenCodeUrl,
   getOpenCodeAuthHeaders,
-  serverSessionReads,
 });
 
 const maybeSendPushForTrigger = (...args) => notificationTriggerRuntime.maybeSendPushForTrigger(...args);
@@ -845,7 +841,6 @@ const sessionKnowledgeRuntime = createSessionKnowledgeRuntime({
   // reference here would read it before it exists.
   resolveProjectId: (directory) => resolveMemoryProjectId(directory),
   isAgentMemoryEnabled,
-  serverSessionReads,
   openCodeFetch: async (fetchPath, { directory, method = 'GET', body } = {}) => {
     const params = new URLSearchParams();
     if (directory) params.set('directory', directory);
@@ -920,10 +915,7 @@ const openCodeWatcherRuntime = createOpenCodeWatcherRuntime({
 
 // Session-assist subscribes to the hub directly: it needs the envelope's
 // directory to route its own OpenCode calls to the right instance.
-// Goals and assist read the session first; without server session reads they never start.
-console.log(serverSessionReads
-  ? '[session-assist] listening for session events'
-  : '[session-assist] off: the backend serves no server session reads');
+console.log('[session-assist] listening for session events');
 globalMessageStreamHub.subscribeEvent((event) => {
   const raw = event?.payload;
   const payload = raw?.payload && typeof raw.payload === 'object' ? raw.payload : raw;
@@ -931,7 +923,8 @@ globalMessageStreamHub.subscribeEvent((event) => {
   const directory = typeof event?.directory === 'string' && event.directory && event.directory !== 'global'
     ? event.directory
     : '';
-  if (serverSessionReads) {
+  // Both start with a session read; without server session reads no session event arms them.
+  if (serverSessionReadsEnabled()) {
     sessionAssistRuntime.processPayload(payload, directory);
     sessionGoalRuntime.processPayload(payload, directory);
   }

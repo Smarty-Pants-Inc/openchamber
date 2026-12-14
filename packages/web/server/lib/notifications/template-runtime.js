@@ -1,4 +1,5 @@
 import { summarizeText as summarizeSharedText } from '../text/summarization.js';
+import { serverSessionReadsEnabled } from '../opencode/server-session-reads.js';
 
 export const createNotificationTemplateRuntime = (deps) => {
   const {
@@ -7,7 +8,7 @@ export const createNotificationTemplateRuntime = (deps) => {
     getOpenCodeAuthHeaders,
     resolveGitBinaryForSpawn,
     // Off: no session title or last-message read; the notification keeps its generic text.
-    serverSessionReads = true,
+    serverSessionReads = serverSessionReadsEnabled(),
   } = deps;
 
   const NOTIFICATION_BODY_MAX_CHARS = 1000;

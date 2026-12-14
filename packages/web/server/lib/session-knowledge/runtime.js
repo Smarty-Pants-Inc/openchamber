@@ -15,6 +15,8 @@
  * that has just been summarised away.
  */
 
+import { serverSessionReadsEnabled } from '../opencode/server-session-reads.js';
+
 const KNOWLEDGE_METADATA_KEY = 'knowledge_context_delivered';
 const PINS_METADATA_KEY = 'project_context_pins';
 
@@ -115,7 +117,7 @@ export const createSessionKnowledgeRuntime = (dependencies) => {
     openCodeFetch = null,
     // Off: the backend refuses this server's own session reads; each read fails here, unsent,
     // as it would there (no pins and nothing delivered known; a pin change refused).
-    serverSessionReads = true,
+    serverSessionReads = serverSessionReadsEnabled(),
   } = dependencies;
 
   /**
