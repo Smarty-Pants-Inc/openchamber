@@ -1,4 +1,5 @@
 import { summarizeText as summarizeSharedText } from '../text/summarization.js';
+import { serverSessionReadsEnabled } from '../opencode/server-session-reads.js';
 
 export const createNotificationTemplateRuntime = (deps) => {
   const {
@@ -6,6 +7,8 @@ export const createNotificationTemplateRuntime = (deps) => {
     buildOpenCodeUrl,
     getOpenCodeAuthHeaders,
     resolveGitBinaryForSpawn,
+    // Off: no session title or last-message read; the notification keeps its generic text.
+    serverSessionReads = serverSessionReadsEnabled(),
   } = deps;
 
   const NOTIFICATION_BODY_MAX_CHARS = 1000;
@@ -136,7 +139,7 @@ export const createNotificationTemplateRuntime = (deps) => {
   const inDirectory = (url, directory) => directory ? `${url}${url.includes('?') ? '&' : '?'}directory=${encodeURIComponent(directory)}` : url;
 
   const fetchLastAssistantMessageText = async (sessionId, messageId, maxLength = NOTIFICATION_BODY_MAX_CHARS, directory) => {
-    if (!sessionId) return '';
+    if (!sessionId || !serverSessionReads) return '';
 
     try {
       const url = buildOpenCodeUrl(`/session/${encodeURIComponent(sessionId)}/message`, '');
@@ -196,7 +199,7 @@ export const createNotificationTemplateRuntime = (deps) => {
   };
 
   const fetchSessionInfo = async (sessionId, directory) => {
-    if (!sessionId) return null;
+    if (!sessionId || !serverSessionReads) return null;
 
     const cached = sessionInfoCache.get(sessionId);
     if (cached && Date.now() - cached.at < SESSION_INFO_CACHE_TTL_MS) {

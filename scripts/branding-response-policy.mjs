@@ -21,9 +21,10 @@ const files = [...provenance.files, ...notification.files];
 const outputs = new Map(files.map(entry => [entry.path, entry]));
 assert.equal(outputs.size, files.length);
 const basePathSha256 = entry => entry.basePathSha256;
-// openchamber#649: the newest successor layers, newest first. Each records, per file, pre<Layer>CombinedSha256 (the
+// openchamber#649 and later: the newest successor layers, newest first. Each records, per file, pre<Layer>CombinedSha256 (the
 // binding it replaced), <layer>Sha256 (the current bytes) and <layer>Note, and its source commit at top level.
 export const SUCCESSOR_LAYERS = [
+  ['serverSessionReads', 'fa7248226b38b487942b7353913cc57a6adc0228'],
   ['hostedRunner', '1ddb52bfa0589aeefaf51752cbac0e8ba066b350'],
   ['untrackedCap', 'd09665b285dddf90913ed1c1c4ef2ddbc33e2d07'],
 ];

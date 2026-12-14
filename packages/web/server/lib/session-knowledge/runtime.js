@@ -15,6 +15,8 @@
  * that has just been summarised away.
  */
 
+import { serverSessionReadsEnabled } from '../opencode/server-session-reads.js';
+
 const KNOWLEDGE_METADATA_KEY = 'knowledge_context_delivered';
 const PINS_METADATA_KEY = 'project_context_pins';
 
@@ -113,6 +115,9 @@ export const createSessionKnowledgeRuntime = (dependencies) => {
     resolveProjectId,
     isAgentMemoryEnabled,
     openCodeFetch = null,
+    // Off: the backend refuses this server's own session reads; each read fails here, unsent,
+    // as it would there (no pins and nothing delivered known; a pin change refused).
+    serverSessionReads = serverSessionReadsEnabled(),
   } = dependencies;
 
   /**
@@ -247,9 +252,10 @@ export const createSessionKnowledgeRuntime = (dependencies) => {
     return { text: buildKnowledgeText(collected), signature };
   };
 
-  const readSession = async (sessionId, directory) => (
-    openCodeFetch(`/session/${encodeURIComponent(sessionId)}`, { directory })
-  );
+  const readSession = async (sessionId, directory) => {
+    if (!serverSessionReads) throw new Error('Server session reads are off');
+    return openCodeFetch(`/session/${encodeURIComponent(sessionId)}`, { directory });
+  };
 
   /**
    * What this session still owes, read from its own stored signature.

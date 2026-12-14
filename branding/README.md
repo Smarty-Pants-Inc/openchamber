@@ -192,6 +192,16 @@ entry keeps `pre<Layer>CombinedSha256` and adds `<layer>Sha256` and `<layer>Note
 historical tests call it first, and a test checks that the result is the exact
 preceding ledger, parsed and in bytes.
 
+### Server session-read switch successor
+
+One layer sits above openchamber#649's, newest first. `serverSessionReadsSource`
+(`fa724822`) binds `packages/web/server/index.js`: with
+`OPENCHAMBER_SERVER_SESSION_READS=off`, session events no longer reach session
+goals or session assist. The entry keeps `preServerSessionReadsCombinedSha256`
+and adds `serverSessionReadsSha256` and `serverSessionReadsNote`. It is the
+first entry of `SUCCESSOR_LAYERS`, so `unwindSuccessorLayers` removes it with
+the others, and the successor test pins both hashes.
+
 ## Small identity/assets boundary
 
 `brand.json`, `logo.svg` and `symbol-template.svg` are the inputs.

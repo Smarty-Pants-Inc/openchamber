@@ -51,6 +51,8 @@ This module provides notification message preparation utilities for the web serv
   - native notification fanout and web push payload fanout
   - push suppression while any fresh UI visibility heartbeat reports a focused client
 
+- With `serverSessionReads: false` (`OPENCHAMBER_SERVER_SESSION_READS=off`, see `../opencode/DOCUMENTATION.md`), the parent and active-goal lookups make no request; the template runtime's title and last-message lookups likewise, so notifications use their generic text.
+
 ### Push runtime API (push-runtime.js)
 - `createPushRuntime(dependencies)`: creates runtime for web push and UI visibility state.
 - Returned API:
