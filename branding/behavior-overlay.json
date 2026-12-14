@@ -53,7 +53,7 @@
       "behaviorSha256": "c08c6d6c59e65d971f0f5e2d237049526ee97413073b864f0ef3b88f80180327",
       "preHumanAuthCombinedSha256": "28f20d399e345e949f2a33ff2317faf73028f259676abcd3c873bbce207cc43c",
       "humanAuthSha256": "fa94018275b89995f7c2c4f54e8438ae345653955e7b93758da1bdeac659db96",
-      "combinedSha256": "7d4b3664abee6e6a2c6c0e628576949945540a01e052648bc274b92ea5b8ceff",
+      "combinedSha256": "a7335346805ec322aa4fb5a8694552901030cadc017dbce61952d649c2e1a409",
       "preHumanHostBoundaryCombinedSha256": "606af7c4959281422177b123e4025e953ba7a3ddc2ec37c60de76584f9da66cd",
       "humanHostBoundarySha256": "4782c23cdb7cb41af9fce49ea8eb8576edf64a77a574489509b70eee851532fe",
       "humanHostBoundaryNote": "openchamber#380: the human-mode composition root requires configured application Host authority before early HTTP responses and runtime startup. Source 12463c2f is the initial Host patch, not security-finding closure or release acceptance.",
@@ -70,7 +70,10 @@
       "notificationAuthNote": "The watcher passes the event's session directory to the push trigger, so the notification's session-title lookup names that directory (smarty-code#536/#712); branded strings unchanged.",
       "preBasePathCombinedSha256": "4782c23cdb7cb41af9fce49ea8eb8576edf64a77a574489509b70eee851532fe",
       "basePathSha256": "7d4b3664abee6e6a2c6c0e628576949945540a01e052648bc274b92ea5b8ceff",
-      "basePathNote": "OpenChamber PR 644 base-path behavior (merge 079042a6): preserve prior behavior and branding ledger hashes; this layer binds the configured application base-path successor."
+      "basePathNote": "OpenChamber PR 644 base-path behavior (merge 079042a6): preserve prior behavior and branding ledger hashes; this layer binds the configured application base-path successor.",
+      "preServerSessionReadsCombinedSha256": "7d4b3664abee6e6a2c6c0e628576949945540a01e052648bc274b92ea5b8ceff",
+      "serverSessionReadsSha256": "a7335346805ec322aa4fb5a8694552901030cadc017dbce61952d649c2e1a409",
+      "serverSessionReadsNote": "Server session-read switch: with OPENCHAMBER_SERVER_SESSION_READS=off, session events no longer reach session goals or session assist, which start with a session read the backend refuses; the import of the switch and that guard are the only changes."
     },
     {
       "path": "packages/web/server/lib/opencode/routes.js",
@@ -926,5 +929,6 @@
   "share799Source": "7677918a47ba7afc0ffdb3c8aa4d104085b9ea8e",
   "basePathSource": "079042a6",
   "untrackedCapSource": "d09665b285dddf90913ed1c1c4ef2ddbc33e2d07",
-  "hostedRunnerSource": "1ddb52bfa0589aeefaf51752cbac0e8ba066b350"
+  "hostedRunnerSource": "1ddb52bfa0589aeefaf51752cbac0e8ba066b350",
+  "serverSessionReadsSource": "fa7248226b38b487942b7353913cc57a6adc0228"
 }
