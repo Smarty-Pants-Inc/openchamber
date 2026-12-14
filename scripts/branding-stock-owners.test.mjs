@@ -116,8 +116,8 @@ test('PR 644 base-path successor retains each covered branding predecessor', () 
     const entry = overlays.get(file);
     assert.equal(entry.preBasePathCombinedSha256, predecessor, file);
     assert.equal(entry.basePathSha256, successor, file);
-    assert.equal(entry.combinedSha256, successor, file);
-    assert.equal(sha256(read(file)), successor, file);
+    assert.equal(entry.preServerSessionReadsCombinedSha256 ?? entry.combinedSha256, successor, file); // Later layers above.
+    assert.equal(sha256(read(file)), entry.serverSessionReadsSha256 ?? successor, file);
     if (entry.basePathAdded) {
       assert.equal(entry.brandingSha256, json('branding/coverage.json').files.find(item => item.path === file).outputSha256, file);
       assert.equal(entry.behaviorSource, overlay.basePathSource, file);
@@ -125,8 +125,9 @@ test('PR 644 base-path successor retains each covered branding predecessor', () 
   }
 });
 
-test('openchamber#649 successor layers bind exact predecessors and outputs, and unwind to the preceding ledger', () => {
+test('successor layers (openchamber#649 and the server session-read switch) bind exact predecessors and outputs, and unwind to the preceding ledger', () => {
   assert.deepEqual(SUCCESSOR_LAYERS, [
+    ['serverSessionReads', 'fa7248226b38b487942b7353913cc57a6adc0228'],
     ['hostedRunner', '1ddb52bfa0589aeefaf51752cbac0e8ba066b350'],
     ['untrackedCap', 'd09665b285dddf90913ed1c1c4ef2ddbc33e2d07'],
   ]);
@@ -144,6 +145,10 @@ test('openchamber#649 successor layers bind exact predecessors and outputs, and 
     ['packages/ui/src/lib/i18n/messages/zh-CN.ts', '96caf2f06c5d383b04238c44c9bce0477a760da644057cb422d2d95bc85be7b6', '4611deb28cfc2948c7b9015b71533a6fa25038f4eda6ee29f97e12588094ccd2'],
     ['packages/ui/src/lib/i18n/messages/zh-TW.ts', '2153138832d4c137895f4696d9dea23b536d8fbaffd262a0c3f36eddfd42ab28', '5aa04261466678487e03cde262b6ddb3276c54f158fceec03f3a3bfd5d0a0616'],
     ['packages/web/server/lib/git/service.js', 'b9caf4a961ad78951bcc1b9a70e99571fb42ab299d2da0063e3020df46f81154', '271bb25f7c9d2f47d7f9b0019a7926959feed13b1e77e01d97bed746ec293eec'],
+    ],
+    // The server session-read switch: index.js stops session events reaching session goals and assist when off.
+    serverSessionReads: [
+    ['packages/web/server/index.js', '7d4b3664abee6e6a2c6c0e628576949945540a01e052648bc274b92ea5b8ceff', 'a7335346805ec322aa4fb5a8694552901030cadc017dbce61952d649c2e1a409'],
     ],
     hostedRunner: [
     ['.github/workflows/oc-review.yml', '674da75627d8d6788f5048a9eb306e65e5c5a07235d090b4f44b7d387a714297', '7725a3c209ee6597419e272c8b9dd624f585f04e3809cb159364086f85bc2409'],
@@ -277,7 +282,7 @@ test('human auth successor retains both earlier overlapping behavior hashes', ()
   assert.equal(index.behaviorSha256, 'c08c6d6c59e65d971f0f5e2d237049526ee97413073b864f0ef3b88f80180327');
   assert.equal(index.preHumanAuthCombinedSha256, '28f20d399e345e949f2a33ff2317faf73028f259676abcd3c873bbce207cc43c');
   for (const entry of overlay.files.filter(entry => entry.humanAuthSha256)) {
-    assert.equal(entry.basePathSha256 ?? entry.humanHostBoundarySha256 ?? entry.sendClientIdSha256 ?? entry.statusUnavailableSha256 ?? entry.managedHoldSha256 ?? entry.notificationAuthSha256 ?? entry.creationFieldsSha256 ?? entry.firstSendHandoffSha256 ?? entry.sidebarHerdrSha256 ?? entry.managedAddSha256 ?? entry.catalogReloadSha256 ?? entry.sessionVoiceSha256 ?? entry.managedCatalogSha256 ?? entry.humanAuthSha256, entry.combinedSha256);
+    assert.equal(entry.basePathSha256 ?? entry.humanHostBoundarySha256 ?? entry.sendClientIdSha256 ?? entry.statusUnavailableSha256 ?? entry.managedHoldSha256 ?? entry.notificationAuthSha256 ?? entry.creationFieldsSha256 ?? entry.firstSendHandoffSha256 ?? entry.sidebarHerdrSha256 ?? entry.managedAddSha256 ?? entry.catalogReloadSha256 ?? entry.sessionVoiceSha256 ?? entry.managedCatalogSha256 ?? entry.humanAuthSha256, entry.preServerSessionReadsCombinedSha256 ?? entry.combinedSha256);
     assert.equal(sha256(read(entry.path)), currentOutput(entry.path, entry.basePathSha256 ?? entry.humanHostBoundarySha256 ?? entry.managedHoldSha256 ?? entry.notificationAuthSha256 ?? entry.creationFieldsSha256 ?? entry.firstSendHandoffSha256 ?? entry.sidebarHerdrSha256 ?? entry.managedAddSha256 ?? entry.catalogReloadSha256 ?? entry.sessionVoiceSha256 ?? entry.managedCatalogSha256 ?? entry.humanAuthSha256));
   }
 });
@@ -797,7 +802,7 @@ test('human Host boundary binds exactly two successors and preserves every histo
     const entry = overlays.get(file);
     assert.equal(entry.preHumanHostBoundaryCombinedSha256, predecessor, file);
     assert.equal(entry.humanHostBoundarySha256, successor, file);
-    assert.equal(entry.combinedSha256, entry.basePathSha256 ?? entry.humanSessionLifetimeSha256 ?? successor, file);
+    assert.equal(entry.preServerSessionReadsCombinedSha256 ?? entry.combinedSha256, entry.basePathSha256 ?? entry.humanSessionLifetimeSha256 ?? successor, file);
     assert.equal(sha256(read(file)), currentOutput(file, entry.humanSessionLifetimeSha256 ?? successor), file);
     assert.ok(entry.humanHostBoundaryNote, file);
     const original = historical.files.find(candidate => candidate.path === file);

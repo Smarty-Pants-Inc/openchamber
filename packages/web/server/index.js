@@ -93,6 +93,7 @@ import { runCliEntryIfMain } from './lib/opencode/cli-entry-runtime.js';
 import { registerNotificationRoutes } from './lib/notifications/routes.js';
 import { createNotificationEmitterRuntime } from './lib/notifications/emitter-runtime.js';
 import { createNotificationTriggerRuntime } from './lib/notifications/runtime.js';
+import { serverSessionReadsEnabled } from './lib/opencode/server-session-reads.js';
 import { createPushRuntime } from './lib/notifications/push-runtime.js';
 import { createApnsRuntime } from './lib/notifications/apns-runtime.js';
 import { createNotificationTemplateRuntime } from './lib/notifications/template-runtime.js';
@@ -922,8 +923,11 @@ globalMessageStreamHub.subscribeEvent((event) => {
   const directory = typeof event?.directory === 'string' && event.directory && event.directory !== 'global'
     ? event.directory
     : '';
-  sessionAssistRuntime.processPayload(payload, directory);
-  sessionGoalRuntime.processPayload(payload, directory);
+  // Both start with a session read; without server session reads no session event arms them.
+  if (serverSessionReadsEnabled()) {
+    sessionAssistRuntime.processPayload(payload, directory);
+    sessionGoalRuntime.processPayload(payload, directory);
+  }
   contextObligatoryRuntime.processPayload(payload, directory);
   linearSessionStatusRuntime.processPayload(payload);
 });
