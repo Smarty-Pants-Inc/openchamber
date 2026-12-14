@@ -14,6 +14,9 @@ export const createNotificationTriggerRuntime = (deps) => {
     isAnyInteractiveClientVisible,
     buildOpenCodeUrl,
     getOpenCodeAuthHeaders,
+    // Off: the backend refuses this server's own session reads, so none is made; a lookup
+    // answers as its failed fetch did (no parent known, no active goal).
+    serverSessionReads = true,
   } = deps;
   let getIsSessionAutoAccepting = deps.getIsSessionAutoAccepting;
   const setGetIsSessionAutoAccepting = (resolver) => {
@@ -171,7 +174,7 @@ export const createNotificationTriggerRuntime = (deps) => {
   };
 
   const fetchSessionParentId = async (sessionId, directory) => {
-    if (!sessionId) return undefined;
+    if (!sessionId || !serverSessionReads) return undefined;
 
     const cached = getCachedSessionParentId(sessionId, directory);
     if (cached !== undefined) return cached;
@@ -282,7 +285,7 @@ export const createNotificationTriggerRuntime = (deps) => {
   // the session-goal runtime sends its own notification when the goal
   // settles. Fetch failures fall through to normal notification behavior.
   const hasActiveSessionGoal = async (sessionId, directory) => {
-    if (!sessionId) return false;
+    if (!sessionId || !serverSessionReads) return false;
     try {
       const base = buildOpenCodeUrl(`/session/${encodeURIComponent(sessionId)}`, '');
       const url = directory ? `${base}?directory=${encodeURIComponent(directory)}` : base;
